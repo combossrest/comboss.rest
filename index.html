@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0:#0d0f12; --bg1:#111318; --bg2:#181b21; --bg3:#1e2128;
+  --bg4:#252830; --bg5:#2d3039; --bg6:#363a45;
+  --border:#2c2f3a; --border2:#363a45;
+  --accent:#5865f2; --accent-h:#4752c4; --accent-lit:#7983f5;
+  --accent-dim:rgba(88,101,242,.18);
+  --text0:#f2f3f5; --text1:#dcddde; --text2:#96989d; --text3:#5c5f66;
+  --green:#3ba55c; --red:#ed4245; --yellow:#faa61a; --orange:#f48c2f;
+  --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+  --r:6px; --r2:10px; --r3:16px;
+  --sidebar-w:240px; --cat-h:32px;
+  --transition:.15s ease;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--bg0);color:var(--text0);height:100vh;overflow:hidden;font-size:15px;line-height:1.5;}
+button{font-family:var(--font);cursor:pointer;}
+input,textarea{font-family:var(--font);}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg6);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:var(--border2);}
+
+/* ══════════════════════════════════
+   LOCK SCREEN
+══════════════════════════════════ */
+#lock-screen{
+  position:fixed;inset:0;background:var(--bg0);
+  display:flex;align-items:center;justify-content:center;
+  z-index:2000;
+}
+#lock-screen.gone{display:none;}
+.lock-wrap{display:flex;flex-direction:column;align-items:center;gap:32px;}
+.lock-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r3);padding:48px 44px 40px;
+  width:360px;display:flex;flex-direction:column;gap:20px;
+  box-shadow:0 24px 64px rgba(0,0,0,.5);
+}
+.lock-title{font-size:24px;font-weight:600;letter-spacing:-.4px;}
+.lock-title em{font-style:normal;color:var(--accent-lit);}
+.lock-hint{color:var(--text2);font-size:13px;line-height:1.6;}
+.field-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;}
+.pw-wrap{position:relative;}
+.pw-input{
+  width:100%;padding:11px 40px 11px 14px;
+  background:var(--bg4);border:1.5px solid var(--border);
+  border-radius:var(--r);color:var(--text0);font-size:15px;outline:none;
+  transition:border-color var(--transition);
+}
+.pw-input:focus{border-color:var(--accent);}
+.pw-toggle{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text3);font-size:18px;padding:2px 4px;
+  transition:color var(--transition);
+}
+.pw-toggle:hover{color:var(--text1);}
+.lock-btn{
+  padding:12px;background:var(--accent);color:#fff;
+  border:none;border-radius:var(--r);font-size:15px;font-weight:500;
+  transition:background var(--transition),transform .08s;
+  letter-spacing:.01em;
+}
+.lock-btn:hover{background:var(--accent-h);}
+.lock-btn:active{transform:scale(.98);}
+.lock-err{color:var(--red);font-size:13px;text-align:center;min-height:18px;}
+
+/* ══════════════════════════════════
+   SETUP SCREEN (JSONBin config)
+══════════════════════════════════ */
+#setup-screen{
+  position:fixed;inset:0;background:var(--bg0);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1900;
+}
+#setup-screen.gone{display:none;}
+.setup-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r3);padding:40px 40px 36px;
+  width:500px;display:flex;flex-direction:column;gap:18px;
+  box-shadow:0 24px 64px rgba(0,0,0,.5);
+}
+.setup-title{font-size:20px;font-weight:600;}
+.setup-body{color:var(--text2);font-size:13px;line-height:1.7;}
+.setup-body a{color:var(--accent-lit);text-decoration:none;}
+.setup-body a:hover{text-decoration:underline;}
+.setup-steps{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px 18px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.setup-step{font-size:13px;color:var(--text1);display:flex;gap:10px;align-items:flex-start;}
+.step-num{
+  background:var(--accent);color:#fff;border-radius:50%;
+  width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:600;flex-shrink:0;margin-top:1px;
+}
+.setup-input{
+  width:100%;padding:11px 14px;
+  background:var(--bg4);border:1.5px solid var(--border);
+  border-radius:var(--r);color:var(--text0);font-size:13px;
+  font-family:var(--mono);outline:none;
+  transition:border-color var(--transition);
+}
+.setup-input:focus{border-color:var(--accent);}
+.setup-input::placeholder{color:var(--text3);}
+.setup-btn{
+  padding:12px;background:var(--accent);color:#fff;
+  border:none;border-radius:var(--r);font-size:14px;font-weight:500;
+  transition:background var(--transition);
+}
+.setup-btn:hover{background:var(--accent-h);}
+.setup-err{color:var(--red);font-size:13px;min-height:18px;}
+.setup-note{color:var(--text3);font-size:12px;line-height:1.5;}
+
+/* ══════════════════════════════════
+   MAIN APP LAYOUT
+══════════════════════════════════ */
+#app{display:flex;height:100vh;opacity:0;transition:opacity .3s;}
+#app.visible{opacity:1;}
+#app.gone{display:none;}
+
+/* ─── SIDEBAR ─── */
+#sidebar{
+  width:var(--sidebar-w);background:var(--bg1);
+  display:flex;flex-direction:column;flex-shrink:0;
+  border-right:1px solid var(--border);overflow:hidden;
+}
+.sidebar-header{
+  padding:16px 16px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.server-name{
+  font-size:15px;font-weight:600;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sidebar-actions{display:flex;gap:4px;}
+.icon-btn{
+  background:none;border:none;color:var(--text2);
+  width:28px;height:28px;border-radius:var(--r);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:color var(--transition),background var(--transition);
+}
+.icon-btn:hover{color:var(--text0);background:var(--bg4);}
+
+#channel-list{flex:1;overflow-y:auto;padding:8px 0 16px;}
+
+/* Category */
+.category{margin-top:8px;}
+.cat-header{
+  display:flex;align-items:center;gap:4px;
+  padding:4px 8px 4px 6px;cursor:pointer;
+  border-radius:var(--r);margin:0 6px;
+  transition:background var(--transition);
+  user-select:none;
+}
+.cat-header:hover{background:var(--bg4);}
+.cat-header:hover .cat-actions{opacity:1;}
+.cat-arrow{color:var(--text2);font-size:11px;transition:transform var(--transition);}
+.cat-arrow.open{transform:rotate(90deg);}
+.cat-name{
+  flex:1;font-size:11px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cat-actions{opacity:0;display:flex;gap:2px;transition:opacity var(--transition);}
+.cat-action-btn{
+  background:none;border:none;color:var(--text2);
+  width:18px;height:18px;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+  transition:color var(--transition);
+}
+.cat-action-btn:hover{color:var(--text0);}
+.cat-channels{overflow:hidden;transition:max-height .2s ease;}
+.cat-channels.closed{max-height:0 !important;}
+
+/* Channel item */
+.channel-item{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 8px 5px 14px;margin:1px 6px;
+  border-radius:var(--r);cursor:pointer;
+  color:var(--text2);transition:background var(--transition),color var(--transition);
+  user-select:none;
+}
+.channel-item:hover{background:var(--bg4);color:var(--text1);}
+.channel-item:hover .ch-actions{opacity:1;}
+.channel-item.active{background:var(--bg5);color:var(--text0);}
+.ch-hash{font-size:18px;color:inherit;flex-shrink:0;opacity:.7;}
+.ch-name{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ch-actions{opacity:0;display:flex;gap:2px;transition:opacity var(--transition);}
+.ch-action-btn{
+  background:none;border:none;color:var(--text2);
+  width:18px;height:18px;border-radius:3px;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+  transition:color var(--transition);
+}
+.ch-action-btn:hover{color:var(--text0);}
+
+/* Sidebar footer */
+.sidebar-footer{
+  padding:8px 10px;border-top:1px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg0);
+}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;
+}
+.footer-info{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
+.footer-name{font-size:13px;font-weight:500;color:var(--text1);}
+.footer-sub{font-size:11px;color:var(--text3);}
+.footer-btns{display:flex;gap:2px;}
+.footer-btn{
+  background:none;border:none;color:var(--text2);
+  width:28px;height:28px;border-radius:var(--r);font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+  transition:color var(--transition),background var(--transition);
+}
+.footer-btn:hover{color:var(--text0);background:var(--bg4);}
+
+/* ─── MAIN CHAT AREA ─── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+.chat-header{
+  padding:0 16px;height:48px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+  background:var(--bg1);
+}
+.chat-header-hash{font-size:22px;color:var(--text3);}
+.chat-header-name{font-size:16px;font-weight:600;}
+.chat-header-sep{color:var(--border2);margin:0 4px;}
+.chat-header-topic{font-size:13px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+#messages-area{
+  flex:1;overflow-y:auto;padding:16px 0 8px;
+  display:flex;flex-direction:column;
+}
+.msg-spacer{flex:1;}
+
+/* Messages */
+.msg-group{
+  display:flex;gap:14px;padding:2px 16px;
+  border-radius:var(--r);margin:1px 0;
+  transition:background .08s;
+  position:relative;
+}
+.msg-group:hover{background:var(--bg2);}
+.msg-group:hover .msg-actions{opacity:1;}
+.msg-group.continued{padding-top:2px;}
+.msg-group.continued .msg-avatar{visibility:hidden;}
+.msg-group.continued .msg-meta{display:none;}
+.msg-avatar{
+  width:40px;height:40px;border-radius:50%;flex-shrink:0;margin-top:2px;
+  background:var(--accent);display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:600;color:#fff;user-select:none;
+}
+.msg-body{flex:1;min-width:0;}
+.msg-meta{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;}
+.msg-author{font-size:15px;font-weight:600;color:var(--text0);}
+.msg-time{font-size:11px;color:var(--text3);}
+.msg-content{
+  font-size:15px;color:var(--text1);line-height:1.55;word-break:break-word;
+  white-space:pre-wrap;
+}
+.msg-content.editing-active{
+  background:var(--bg4);border-radius:var(--r);padding:4px 8px;
+  outline:none;min-height:40px;
+  border:1.5px solid var(--accent);
+  font-family:var(--font);font-size:15px;color:var(--text1);
+  width:100%;resize:none;overflow:hidden;
+}
+.msg-edited{font-size:11px;color:var(--text3);margin-left:4px;}
+.msg-actions{
+  position:absolute;right:16px;top:-14px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--r);display:flex;gap:2px;padding:3px;
+  opacity:0;transition:opacity var(--transition);
+  z-index:10;
+}
+.msg-act-btn{
+  background:none;border:none;color:var(--text2);
+  width:28px;height:28px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  transition:color var(--transition),background var(--transition);
+}
+.msg-act-btn:hover{background:var(--bg4);color:var(--text0);}
+.msg-act-btn.danger:hover{background:rgba(237,66,69,.2);color:var(--red);}
+.edit-hint{font-size:12px;color:var(--text3);margin-top:4px;}
+
+/* Welcome / empty state */
+.channel-welcome{
+  padding:32px 24px 16px;
+}
+.welcome-icon{
+  font-size:64px;margin-bottom:12px;
+  background:var(--bg3);width:72px;height:72px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+}
+.welcome-title{font-size:24px;font-weight:700;margin-bottom:6px;}
+.welcome-sub{color:var(--text2);font-size:15px;}
+.empty-state{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  color:var(--text2);padding:40px;text-align:center;
+}
+.empty-icon{font-size:48px;opacity:.4;}
+.empty-title{font-size:18px;font-weight:600;color:var(--text1);}
+.empty-sub{font-size:14px;color:var(--text2);}
+
+/* Message input */
+.input-bar{
+  padding:0 16px 16px;flex-shrink:0;
+}
+.input-wrap{
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--r2);display:flex;align-items:flex-end;gap:8px;
+  padding:8px 12px;transition:border-color var(--transition);
+}
+.input-wrap:focus-within{border-color:var(--bg6);}
+#msg-input{
+  flex:1;background:none;border:none;outline:none;
+  color:var(--text0);font-size:15px;resize:none;
+  max-height:200px;overflow-y:auto;line-height:1.5;
+  font-family:var(--font);padding:4px 0;
+}
+#msg-input::placeholder{color:var(--text3);}
+.send-btn{
+  background:var(--accent);border:none;color:#fff;
+  width:36px;height:36px;border-radius:var(--r);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  transition:background var(--transition),transform .08s;
+}
+.send-btn:hover{background:var(--accent-h);}
+.send-btn:active{transform:scale(.94);}
+.send-btn:disabled{background:var(--bg5);color:var(--text3);cursor:default;}
+
+/* ─── SAVING INDICATOR ─── */
+#save-indicator{
+  position:fixed;bottom:20px;right:20px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--r);padding:8px 14px;
+  font-size:13px;color:var(--text1);
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 16px rgba(0,0,0,.4);
+  opacity:0;transform:translateY(8px);
+  transition:opacity .2s,transform .2s;
+  pointer-events:none;z-index:500;
+}
+#save-indicator.show{opacity:1;transform:translateY(0);}
+#save-indicator.error{border-color:rgba(237,66,69,.4);color:var(--red);}
+.save-spin{
+  width:14px;height:14px;border:2px solid var(--border2);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── MODAL ─── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);
+  display:flex;align-items:center;justify-content:center;
+  z-index:1500;opacity:0;transition:opacity .15s;
+}
+.modal-overlay.open{opacity:1;}
+.modal-overlay.gone{display:none;}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r3);padding:28px;width:380px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  transform:scale(.96);transition:transform .15s;
+}
+.modal-overlay.open .modal{transform:scale(1);}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:16px;}
+.modal-input{
+  width:100%;padding:10px 13px;
+  background:var(--bg4);border:1.5px solid var(--border);
+  border-radius:var(--r);color:var(--text0);font-size:14px;outline:none;
+  transition:border-color var(--transition);margin-bottom:16px;
+}
+.modal-input:focus{border-color:var(--accent);}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+.modal-cancel{
+  padding:9px 18px;background:var(--bg4);border:none;color:var(--text1);
+  border-radius:var(--r);font-size:14px;font-weight:500;transition:background var(--transition);
+}
+.modal-cancel:hover{background:var(--bg5);}
+.modal-confirm{
+  padding:9px 18px;background:var(--accent);border:none;color:#fff;
+  border-radius:var(--r);font-size:14px;font-weight:500;transition:background var(--transition);
+}
+.modal-confirm:hover{background:var(--accent-h);}
+.modal-confirm.danger{background:var(--red);}
+.modal-confirm.danger:hover{background:#c03537;}
+.modal-select{
+  width:100%;padding:10px 13px;
+  background:var(--bg4);border:1.5px solid var(--border);
+  border-radius:var(--r);color:var(--text0);font-size:14px;outline:none;
+  margin-bottom:16px;cursor:pointer;
+}
+.modal-select option{background:var(--bg3);}
+.modal-label{font-size:12px;color:var(--text2);font-weight:500;margin-bottom:6px;display:block;}
+
+/* No channel selected */
+#no-channel{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  color:var(--text2);gap:12px;
+}
+.nc-icon{font-size:56px;opacity:.25;}
+.nc-text{font-size:17px;color:var(--text2);}
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen">
+  <div class="lock-wrap">
+    <div class="lock-card">
+      <div>
+        <div class="lock-title">🔐 <em>Vault</em></div>
+        <div class="lock-hint" style="margin-top:6px;">Your personal space. Enter your password to continue.</div>
+      </div>
+      <div>
+        <div class="field-label">Password</div>
+        <div class="pw-wrap">
+          <input type="password" class="pw-input" id="pw-input" placeholder="Enter password…" autocomplete="current-password">
+          <button class="pw-toggle" id="pw-toggle" type="button" title="Show/hide">👁</button>
+        </div>
+      </div>
+      <button class="lock-btn" id="lock-submit">Unlock</button>
+      <div class="lock-err" id="lock-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen" class="gone">
+  <div class="setup-card">
+    <div>
+      <div class="setup-title">⚙️ Connect your storage</div>
+      <div class="setup-body" style="margin-top:8px;">
+        Your data is stored for free on <a href="https://jsonbin.io" target="_blank">JSONBin.io</a>.
+        You only need to do this once — the keys are saved in your browser.
+      </div>
+    </div>
+    <div class="setup-steps">
+      <div class="setup-step"><div class="step-num">1</div><div>Go to <a href="https://jsonbin.io" target="_blank" style="color:var(--accent-lit);text-decoration:none;">jsonbin.io</a>, create a free account and log in.</div></div>
+      <div class="setup-step"><div class="step-num">2</div><div>Click your profile icon → <strong>API Keys</strong> → copy your <strong>Secret Key</strong>.</div></div>
+      <div class="setup-step"><div class="step-num">3</div><div>Paste it below and click <strong>Create Vault</strong>. A new bin is created automatically.</div></div>
+    </div>
+    <div>
+      <label class="modal-label">JSONBin Secret Key (X-Master-Key)</label>
+      <input type="password" class="setup-input" id="setup-key" placeholder="$2a$10$…">
+    </div>
+    <div>
+      <label class="modal-label">Already have a Bin ID? (optional — leave blank to create new)</label>
+      <input type="text" class="setup-input" id="setup-bin" placeholder="64-char bin id…">
+    </div>
+    <button class="setup-btn" id="setup-submit">Create Vault / Connect</button>
+    <div class="setup-err" id="setup-err"></div>
+    <div class="setup-note">Your key is stored only in this browser's localStorage. It is never sent anywhere except JSONBin's API.</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="gone">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <div class="server-name" id="server-name-display">Vault</div>
+      <div class="sidebar-actions">
+        <button class="icon-btn" id="add-category-btn" title="New category">＋</button>
+      </div>
+    </div>
+    <div id="channel-list"></div>
+    <div class="sidebar-footer">
+      <div class="footer-info">
+        <div class="status-dot"></div>
+        <div>
+          <div class="footer-name">You</div>
+          <div class="footer-sub" id="sync-status">Synced</div>
+        </div>
+      </div>
+      <div class="footer-btns">
+        <button class="footer-btn" id="force-sync-btn" title="Force sync">🔄</button>
+        <button class="footer-btn" id="logout-btn" title="Lock">🔒</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div id="main">
+    <div id="no-channel">
+      <div class="nc-icon">💬</div>
+      <div class="nc-text">Select a channel to start chatting</div>
+    </div>
+    <div id="chat-view" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="chat-header">
+        <span class="chat-header-hash">#</span>
+        <span class="chat-header-name" id="chat-channel-name">general</span>
+      </div>
+      <div id="messages-area">
+        <div class="msg-spacer"></div>
+        <div id="messages-list"></div>
+      </div>
+      <div class="input-bar">
+        <div class="input-wrap">
+          <textarea id="msg-input" rows="1" placeholder="Message #general…"></textarea>
+          <button class="send-btn" id="send-btn">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Save indicator -->
+<div id="save-indicator">
+  <div class="save-spin" id="save-spin"></div>
+  <span id="save-text">Saving…</span>
+</div>
+
+<!-- Generic modal -->
+<div class="modal-overlay gone" id="modal-overlay">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modal-title">Rename</div>
+    <div id="modal-body"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" id="modal-cancel">Cancel</button>
+      <button class="modal-confirm" id="modal-confirm">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  CONSTANTS & STATE
+// ════════════════════════════════════════════════════
+const PASSWORD_HASH = 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3'; // SHA-256 of "123"
+const JSONBIN_BASE = 'https://api.jsonbin.io/v3';
+
+let state = {
+  categories: [],   // [{id,name,collapsed}]
+  channels: [],     // [{id,catId,name}]
+  messages: {},     // {channelId:[{id,content,ts,edited}]}
+};
+
+let apiKey = localStorage.getItem('vault_api_key') || '';
+let binId  = localStorage.getItem('vault_bin_id')  || '';
+let activeChannelId = null;
+let saveTimer = null;
+let isSaving = false;
+let unlocked = false;
+
+// ════════════════════════════════════════════════════
+//  CRYPTO HELPERS
+// ════════════════════════════════════════════════════
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+// ════════════════════════════════════════════════════
+//  LOCK SCREEN
+// ════════════════════════════════════════════════════
+const lockScreen  = document.getElementById('lock-screen');
+const setupScreen = document.getElementById('setup-screen');
+const appEl       = document.getElementById('app');
+
+document.getElementById('pw-toggle').onclick = () => {
+  const inp = document.getElementById('pw-input');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+};
+
+document.getElementById('pw-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('lock-submit').click();
+});
+
+document.getElementById('lock-submit').onclick = async () => {
+  const val = document.getElementById('pw-input').value;
+  const hash = await sha256(val);
+  if (hash === PASSWORD_HASH) {
+    unlocked = true;
+    lockScreen.classList.add('gone');
+    if (!apiKey || !binId) {
+      setupScreen.classList.remove('gone');
+    } else {
+      showApp();
+    }
+  } else {
+    document.getElementById('lock-err').textContent = 'Wrong password. Try again.';
+    document.getElementById('pw-input').value = '';
+    setTimeout(() => document.getElementById('lock-err').textContent = '', 2500);
+  }
+};
+
+// ════════════════════════════════════════════════════
+//  SETUP SCREEN
+// ════════════════════════════════════════════════════
+document.getElementById('setup-submit').onclick = async () => {
+  const key = document.getElementById('setup-key').value.trim();
+  const bin = document.getElementById('setup-bin').value.trim();
+  const errEl = document.getElementById('setup-err');
+  errEl.textContent = '';
+
+  if (!key) { errEl.textContent = 'Please enter your API key.'; return; }
+
+  const btn = document.getElementById('setup-submit');
+  btn.textContent = 'Connecting…'; btn.disabled = true;
+
+  try {
+    if (bin) {
+      // Try to load existing bin
+      const r = await fetch(`${JSONBIN_BASE}/b/${bin}/latest`, {
+        headers: { 'X-Master-Key': key }
+      });
+      if (!r.ok) throw new Error('Could not access that bin. Check your key and bin ID.');
+      const data = await r.json();
+      apiKey = key; binId = bin;
+      state = data.record;
+      localStorage.setItem('vault_api_key', key);
+      localStorage.setItem('vault_bin_id', bin);
+      setupScreen.classList.add('gone');
+      showApp();
+    } else {
+      // Create new bin
+      const r = await fetch(`${JSONBIN_BASE}/b`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': key,
+          'X-Bin-Name': 'vault-data',
+          'X-Bin-Private': 'true',
+        },
+        body: JSON.stringify(defaultState()),
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error('JSONBin error: ' + t);
+      }
+      const data = await r.json();
+      apiKey = key;
+      binId = data.metadata.id;
+      state = data.record;
+      localStorage.setItem('vault_api_key', key);
+      localStorage.setItem('vault_bin_id', binId);
+      setupScreen.classList.add('gone');
+      showApp();
+    }
+  } catch(e) {
+    errEl.textContent = e.message;
+  }
+  btn.textContent = 'Create Vault / Connect'; btn.disabled = false;
+};
+
+function defaultState() {
+  const catId = uid();
+  const chId  = uid();
+  return {
+    categories: [{ id: catId, name: 'General', collapsed: false }],
+    channels:   [{ id: chId, catId, name: 'general' }],
+    messages:   { [chId]: [] },
+  };
+}
+
+// ════════════════════════════════════════════════════
+//  SHOW APP
+// ════════════════════════════════════════════════════
+function showApp() {
+  appEl.classList.remove('gone');
+  requestAnimationFrame(() => appEl.classList.add('visible'));
+  renderSidebar();
+  // Auto-select first channel
+  if (state.channels.length > 0) {
+    selectChannel(state.channels[0].id);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  JSONBIN SAVE / LOAD
+// ════════════════════════════════════════════════════
+async function saveToCloud() {
+  if (!apiKey || !binId) return;
+  isSaving = true;
+  showSaveIndicator('saving');
+  try {
+    const r = await fetch(`${JSONBIN_BASE}/b/${binId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': apiKey,
+      },
+      body: JSON.stringify(state),
+    });
+    if (!r.ok) throw new Error('Save failed');
+    showSaveIndicator('saved');
+    document.getElementById('sync-status').textContent = 'Synced ' + new Date().toLocaleTimeString();
+  } catch(e) {
+    showSaveIndicator('error');
+  }
+  isSaving = false;
+}
+
+async function loadFromCloud() {
+  if (!apiKey || !binId) return;
+  try {
+    const r = await fetch(`${JSONBIN_BASE}/b/${binId}/latest`, {
+      headers: { 'X-Master-Key': apiKey }
+    });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    state = data.record;
+    renderSidebar();
+    if (activeChannelId) renderMessages(activeChannelId);
+    document.getElementById('sync-status').textContent = 'Synced ' + new Date().toLocaleTimeString();
+  } catch(e) {
+    document.getElementById('sync-status').textContent = 'Sync failed';
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveToCloud, 800);
+}
+
+function showSaveIndicator(state) {
+  const el = document.getElementById('save-indicator');
+  const txt = document.getElementById('save-text');
+  const spin = document.getElementById('save-spin');
+  el.classList.remove('error');
+  if (state === 'saving') {
+    txt.textContent = 'Saving…';
+    spin.style.display = 'block';
+    el.classList.add('show');
+  } else if (state === 'saved') {
+    txt.textContent = '✓ Saved';
+    spin.style.display = 'none';
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 1500);
+  } else {
+    txt.textContent = '✗ Save failed';
+    spin.style.display = 'none';
+    el.classList.add('error','show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+}
+
+document.getElementById('force-sync-btn').onclick = async () => {
+  document.getElementById('sync-status').textContent = 'Syncing…';
+  await loadFromCloud();
+};
+
+document.getElementById('logout-btn').onclick = () => {
+  unlocked = false;
+  appEl.classList.remove('visible');
+  appEl.classList.add('gone');
+  lockScreen.classList.remove('gone');
+  document.getElementById('pw-input').value = '';
+  activeChannelId = null;
+};
+
+// ════════════════════════════════════════════════════
+//  SIDEBAR RENDER
+// ════════════════════════════════════════════════════
+function renderSidebar() {
+  const list = document.getElementById('channel-list');
+  list.innerHTML = '';
+
+  state.categories.forEach((cat, ci) => {
+    const channels = state.channels.filter(c => c.catId === cat.id);
+
+    const catEl = document.createElement('div');
+    catEl.className = 'category';
+    catEl.dataset.catId = cat.id;
+
+    const totalH = channels.length * 30;
+    catEl.innerHTML = `
+      <div class="cat-header" data-cat-id="${cat.id}">
+        <span class="cat-arrow ${cat.collapsed?'':'open'}">▶</span>
+        <span class="cat-name">${escHtml(cat.name)}</span>
+        <div class="cat-actions">
+          <button class="cat-action-btn add-ch-btn" data-cat-id="${cat.id}" title="Add channel">+</button>
+          <button class="cat-action-btn rename-cat-btn" data-cat-id="${cat.id}" title="Rename">✎</button>
+          <button class="cat-action-btn del-cat-btn" data-cat-id="${cat.id}" title="Delete">✕</button>
+        </div>
+      </div>
+      <div class="cat-channels ${cat.collapsed?'closed':''}" style="max-height:${cat.collapsed?'0':totalH+8}px;" data-cat-id="${cat.id}">
+      </div>
+    `;
+
+    const chContainer = catEl.querySelector('.cat-channels');
+    channels.forEach(ch => {
+      const chEl = document.createElement('div');
+      chEl.className = `channel-item${ch.id === activeChannelId ? ' active' : ''}`;
+      chEl.dataset.chId = ch.id;
+      chEl.innerHTML = `
+        <span class="ch-hash">#</span>
+        <span class="ch-name">${escHtml(ch.name)}</span>
+        <div class="ch-actions">
+          <button class="ch-action-btn rename-ch-btn" data-ch-id="${ch.id}" title="Rename">✎</button>
+          <button class="ch-action-btn move-ch-btn" data-ch-id="${ch.id}" title="Move">⇄</button>
+          <button class="ch-action-btn del-ch-btn" data-ch-id="${ch.id}" title="Delete">✕</button>
+        </div>
+      `;
+      chEl.addEventListener('click', e => {
+        if (e.target.closest('.ch-actions')) return;
+        selectChannel(ch.id);
+      });
+      chContainer.appendChild(chEl);
+    });
+
+    list.appendChild(catEl);
+  });
+
+  // Category toggle
+  list.querySelectorAll('.cat-header').forEach(hdr => {
+    hdr.addEventListener('click', e => {
+      if (e.target.closest('.cat-actions')) return;
+      const catId = hdr.dataset.catId;
+      const cat = state.categories.find(c => c.id === catId);
+      cat.collapsed = !cat.collapsed;
+      renderSidebar();
+      scheduleSave();
+    });
+  });
+
+  // Add channel
+  list.querySelectorAll('.add-ch-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openAddChannel(btn.dataset.catId); });
+  });
+  // Rename category
+  list.querySelectorAll('.rename-cat-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openRenameCategory(btn.dataset.catId); });
+  });
+  // Delete category
+  list.querySelectorAll('.del-cat-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openDeleteCategory(btn.dataset.catId); });
+  });
+  // Rename channel
+  list.querySelectorAll('.rename-ch-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openRenameChannel(btn.dataset.chId); });
+  });
+  // Move channel
+  list.querySelectorAll('.move-ch-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openMoveChannel(btn.dataset.chId); });
+  });
+  // Delete channel
+  list.querySelectorAll('.del-ch-btn').forEach(btn => {
+    btn.addEventListener('click', e => { e.stopPropagation(); openDeleteChannel(btn.dataset.chId); });
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  CHANNEL SELECT & MESSAGES
+// ════════════════════════════════════════════════════
+function selectChannel(chId) {
+  activeChannelId = chId;
+  const ch = state.channels.find(c => c.id === chId);
+  if (!ch) return;
+
+  document.getElementById('no-channel').style.display = 'none';
+  const cv = document.getElementById('chat-view');
+  cv.style.display = 'flex';
+
+  document.getElementById('chat-channel-name').textContent = ch.name;
+  document.getElementById('msg-input').placeholder = `Message #${ch.name}…`;
+
+  renderSidebar();
+  renderMessages(chId);
+  document.getElementById('msg-input').focus();
+}
+
+function renderMessages(chId) {
+  const list = document.getElementById('messages-list');
+  const msgs = state.messages[chId] || [];
+  list.innerHTML = '';
+
+  if (msgs.length === 0) {
+    const ch = state.channels.find(c => c.id === chId);
+    list.innerHTML = `
+      <div class="channel-welcome">
+        <div class="welcome-icon">💬</div>
+        <div class="welcome-title">#${escHtml(ch?.name||'channel')}</div>
+        <div class="welcome-sub">This is the beginning of this channel. Say something!</div>
+      </div>
+    `;
+    return;
+  }
+
+  const THRESHOLD = 5 * 60 * 1000; // 5 min grouping
+  msgs.forEach((msg, i) => {
+    const prev = msgs[i-1];
+    const isCont = prev && (msg.ts - prev.ts < THRESHOLD);
+
+    const div = document.createElement('div');
+    div.className = `msg-group${isCont?' continued':''}`;
+    div.dataset.msgId = msg.id;
+
+    const initials = 'Y';
+    const timeStr = formatTime(msg.ts);
+    const fullTime = new Date(msg.ts).toLocaleString();
+
+    div.innerHTML = `
+      <div class="msg-avatar">${initials}</div>
+      <div class="msg-body">
+        <div class="msg-meta">
+          <span class="msg-author">You</span>
+          <span class="msg-time" title="${fullTime}">${timeStr}</span>
+        </div>
+        <div class="msg-content" data-msg-id="${msg.id}">${escHtml(msg.content)}${msg.edited?'<span class="msg-edited">(edited)</span>':''}</div>
+      </div>
+      <div class="msg-actions">
+        <button class="msg-act-btn edit-msg-btn" data-msg-id="${msg.id}" title="Edit">✎</button>
+        <button class="msg-act-btn danger del-msg-btn" data-msg-id="${msg.id}" title="Delete">🗑</button>
+      </div>
+    `;
+
+    list.appendChild(div);
+  });
+
+  // Edit
+  list.querySelectorAll('.edit-msg-btn').forEach(btn => {
+    btn.addEventListener('click', () => startEdit(chId, btn.dataset.msgId));
+  });
+  // Delete
+  list.querySelectorAll('.del-msg-btn').forEach(btn => {
+    btn.addEventListener('click', () => deleteMessage(chId, btn.dataset.msgId));
+  });
+
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  const area = document.getElementById('messages-area');
+  requestAnimationFrame(() => { area.scrollTop = area.scrollHeight; });
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const isYest  = new Date(now - 86400000).toDateString() === d.toDateString();
+  const time = d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if (isToday) return `Today at ${time}`;
+  if (isYest)  return `Yesterday at ${time}`;
+  return d.toLocaleDateString() + ' ' + time;
+}
+
+// ════════════════════════════════════════════════════
+//  SEND MESSAGE
+// ════════════════════════════════════════════════════
+const msgInput = document.getElementById('msg-input');
+const sendBtn  = document.getElementById('send-btn');
+
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 200) + 'px';
+  sendBtn.disabled = !msgInput.value.trim();
+});
+
+msgInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    doSend();
+  }
+});
+
+sendBtn.addEventListener('click', doSend);
+sendBtn.disabled = true;
+
+function doSend() {
+  if (!activeChannelId) return;
+  const content = msgInput.value.trim();
+  if (!content) return;
+
+  if (!state.messages[activeChannelId]) state.messages[activeChannelId] = [];
+  state.messages[activeChannelId].push({ id: uid(), content, ts: Date.now(), edited: false });
+
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.disabled = true;
+  renderMessages(activeChannelId);
+  scheduleSave();
+}
+
+// ════════════════════════════════════════════════════
+//  EDIT MESSAGE
+// ════════════════════════════════════════════════════
+function startEdit(chId, msgId) {
+  const msg = (state.messages[chId]||[]).find(m => m.id === msgId);
+  if (!msg) return;
+
+  const contentEl = document.querySelector(`.msg-content[data-msg-id="${msgId}"]`);
+  if (!contentEl) return;
+
+  const original = msg.content;
+  contentEl.contentEditable = 'true';
+  contentEl.className = 'msg-content editing-active';
+  contentEl.textContent = original;
+  contentEl.focus();
+
+  // move cursor to end
+  const range = document.createRange();
+  range.selectNodeContents(contentEl);
+  range.collapse(false);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+
+  const hint = document.createElement('div');
+  hint.className = 'edit-hint';
+  hint.textContent = 'Enter to save • Escape to cancel';
+  contentEl.after(hint);
+
+  function finish(save) {
+    contentEl.contentEditable = 'false';
+    contentEl.classList.remove('editing-active');
+    hint.remove();
+    if (save) {
+      const newContent = contentEl.textContent.trim();
+      if (newContent && newContent !== original) {
+        msg.content = newContent;
+        msg.edited = true;
+        scheduleSave();
+      }
+    }
+    renderMessages(chId);
+  }
+
+  contentEl.addEventListener('keydown', function handler(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); contentEl.removeEventListener('keydown', handler); }
+    if (e.key === 'Escape') { finish(false); contentEl.removeEventListener('keydown', handler); }
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  DELETE MESSAGE
+// ════════════════════════════════════════════════════
+function deleteMessage(chId, msgId) {
+  state.messages[chId] = (state.messages[chId]||[]).filter(m => m.id !== msgId);
+  renderMessages(chId);
+  scheduleSave();
+}
+
+// ════════════════════════════════════════════════════
+//  MODAL HELPER
+// ════════════════════════════════════════════════════
+function openModal({ title, body, confirmLabel='OK', danger=false, onConfirm }) {
+  const overlay = document.getElementById('modal-overlay');
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  const confirmBtn = document.getElementById('modal-confirm');
+  confirmBtn.textContent = confirmLabel;
+  confirmBtn.className = `modal-confirm${danger?' danger':''}`;
+
+  overlay.classList.remove('gone');
+  requestAnimationFrame(() => overlay.classList.add('open'));
+
+  // Focus first input if any
+  const inp = overlay.querySelector('input,select');
+  if (inp) setTimeout(() => inp.focus(), 100);
+
+  function close() {
+    overlay.classList.remove('open');
+    setTimeout(() => overlay.classList.add('gone'), 150);
+    confirmBtn.replaceWith(confirmBtn.cloneNode(true));
+    document.getElementById('modal-cancel').replaceWith(document.getElementById('modal-cancel').cloneNode(true));
+  }
+
+  document.getElementById('modal-confirm').addEventListener('click', () => {
+    onConfirm();
+    close();
+  });
+  document.getElementById('modal-cancel').addEventListener('click', close);
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); }, { once: true });
+
+  // Enter key
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { onConfirm(); close(); }
+    });
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  CATEGORY ACTIONS
+// ════════════════════════════════════════════════════
+document.getElementById('add-category-btn').onclick = () => {
+  openModal({
+    title: 'New Category',
+    body: `<input class="modal-input" id="mi-name" placeholder="Category name…" maxlength="50">`,
+    confirmLabel: 'Create',
+    onConfirm: () => {
+      const name = document.getElementById('mi-name').value.trim();
+      if (!name) return;
+      state.categories.push({ id: uid(), name, collapsed: false });
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+};
+
+function openRenameCategory(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  if (!cat) return;
+  openModal({
+    title: 'Rename Category',
+    body: `<input class="modal-input" id="mi-name" value="${escHtml(cat.name)}" maxlength="50">`,
+    confirmLabel: 'Rename',
+    onConfirm: () => {
+      const name = document.getElementById('mi-name').value.trim();
+      if (!name) return;
+      cat.name = name;
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+}
+
+function openDeleteCategory(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  const chCount = state.channels.filter(c => c.catId === catId).length;
+  openModal({
+    title: 'Delete Category',
+    body: `<p style="color:var(--text1);margin-bottom:16px;">Delete <strong>${escHtml(cat?.name)}</strong>? This will also delete all <strong>${chCount} channel${chCount!==1?'s':''}</strong> and their messages.</p>`,
+    confirmLabel: 'Delete',
+    danger: true,
+    onConfirm: () => {
+      const chIds = state.channels.filter(c => c.catId === catId).map(c => c.id);
+      chIds.forEach(id => { delete state.messages[id]; });
+      state.channels = state.channels.filter(c => c.catId !== catId);
+      state.categories = state.categories.filter(c => c.id !== catId);
+      if (chIds.includes(activeChannelId)) {
+        activeChannelId = null;
+        document.getElementById('no-channel').style.display = '';
+        document.getElementById('chat-view').style.display = 'none';
+      }
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  CHANNEL ACTIONS
+// ════════════════════════════════════════════════════
+function openAddChannel(catId) {
+  openModal({
+    title: 'New Channel',
+    body: `<input class="modal-input" id="mi-name" placeholder="channel-name…" maxlength="50">`,
+    confirmLabel: 'Create',
+    onConfirm: () => {
+      let name = document.getElementById('mi-name').value.trim().toLowerCase().replace(/\s+/g,'-');
+      if (!name) return;
+      const chId = uid();
+      state.channels.push({ id: chId, catId, name });
+      state.messages[chId] = [];
+      renderSidebar();
+      selectChannel(chId);
+      scheduleSave();
+    }
+  });
+}
+
+function openRenameChannel(chId) {
+  const ch = state.channels.find(c => c.id === chId);
+  if (!ch) return;
+  openModal({
+    title: 'Rename Channel',
+    body: `<input class="modal-input" id="mi-name" value="${escHtml(ch.name)}" maxlength="50">`,
+    confirmLabel: 'Rename',
+    onConfirm: () => {
+      let name = document.getElementById('mi-name').value.trim().toLowerCase().replace(/\s+/g,'-');
+      if (!name) return;
+      ch.name = name;
+      if (activeChannelId === chId) {
+        document.getElementById('chat-channel-name').textContent = name;
+        document.getElementById('msg-input').placeholder = `Message #${name}…`;
+      }
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+}
+
+function openMoveChannel(chId) {
+  const ch = state.channels.find(c => c.id === chId);
+  if (!ch) return;
+  const options = state.categories
+    .filter(c => c.id !== ch.catId)
+    .map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`)
+    .join('');
+  if (!options) return;
+  openModal({
+    title: 'Move Channel',
+    body: `<label class="modal-label">Move to category</label><select class="modal-select" id="mi-cat">${options}</select>`,
+    confirmLabel: 'Move',
+    onConfirm: () => {
+      const newCat = document.getElementById('mi-cat').value;
+      ch.catId = newCat;
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+}
+
+function openDeleteChannel(chId) {
+  const ch = state.channels.find(c => c.id === chId);
+  const msgCount = (state.messages[chId]||[]).length;
+  openModal({
+    title: 'Delete Channel',
+    body: `<p style="color:var(--text1);margin-bottom:16px;">Delete <strong>#${escHtml(ch?.name)}</strong>? This will permanently delete <strong>${msgCount} message${msgCount!==1?'s':''}</strong>.</p>`,
+    confirmLabel: 'Delete',
+    danger: true,
+    onConfirm: () => {
+      delete state.messages[chId];
+      state.channels = state.channels.filter(c => c.id !== chId);
+      if (activeChannelId === chId) {
+        activeChannelId = null;
+        document.getElementById('no-channel').style.display = '';
+        document.getElementById('chat-view').style.display = 'none';
+      }
+      renderSidebar();
+      scheduleSave();
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
